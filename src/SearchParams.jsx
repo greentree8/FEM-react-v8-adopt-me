@@ -1,7 +1,8 @@
-import { useState, useEffect, use } from "react";
-import Pet from "./Pet";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import useBreedList from "./useBreeList";
 import Results from "./Results";
+import fetchSearch from "./fetchSearch";
 
 const ANIMALS = ["bird", "cat", "dog", "rabbit", "reptile"];
 
@@ -11,45 +12,18 @@ let counter = 0;
 const SearchParams = () => {
 
     counter++;
-    let location2 = "Apple Valley, MN";
-    location2 = "";
 
+    // we want to wait until user clicks submit before we set these from the form.
+    // that is why we no longer useState breed, or location
+    const [requestParams, setRequestParams] = useState({
+        location: "", animal: "", breed: ""
+    });
 
-    // const [location, setLocation] = useState(location2);
-    // same thing as above but broken down to show what useState returns
-    const locationHook = useState(location2);
-    const location = locationHook[0];
-    const setLocationUpdaterHookMethod = locationHook[1];
-    function setAnimal2(newAnimal) {
-        setAnimal(newAnimal);
-        console.log("new animal now: ", newAnimal);
-    }
     const [animal, setAnimal] = useState("");
-    const [breed, setBreed] = useState("");
-    const [pets, setPets] = useState([]);
-    const [hasMounted, setHasMounted] = useState(false);
-
     const [breeds, status] = useBreedList(animal);
 
-    useEffect(() => {
-        console.log("useEffect has fired");
-        if (hasMounted) {
-            console.log("useEffect is requesting pets");
-            requestPets();
-        } else {
-            console.log("useEffect is skipping initial requestPets");
-            setHasMounted(true);
-        }
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    async function requestPets() {
-        counter++;
-        const res = await fetch(
-            `https://pets-v2.dev-apis.com/pets?animal=${animal}&location=${location}&breed=${breed}`
-        );
-        const json = await res.json();
-        setPets(json.pets);
-    }
+    const results = useQuery(["petSearch", requestParams], fetchSearch);
+    const pets = results?.data?.pets ?? [];
 
     return (
 
@@ -57,23 +31,29 @@ const SearchParams = () => {
             <h2>{counter} SearchParams</h2>
             <form onSubmit={ (e) => {
                 e.preventDefault();
-                requestPets();
+                const formData = new FormData(e.target);
+                const obj = {
+                    animal: formData.get("animal") ?? "",
+                    breed: formData.get("breed") ?? "",
+                    location: formData.get("location") ?? "",
+                }
+                setRequestParams(obj);
             }}>
                 <label htmlFor="location">
                     Location
                     <input 
-                      onChange={(e) => setLocationUpdaterHookMethod(e.target.value)}
-                      id="location" value={location} placeholder="Location" />
+                      name="location"
+                      id="location" placeholder="Location" />
                 </label>
                 <label htmlFor="animal">
                     Animal
                     <select
+                      name="animal"
                       key="animal_select"
                       id="animal_select_id"
                       value={animal}
                       onChange={(e) => {
-                        setAnimal2(e.target.value);
-                        setBreed("");
+                        setAnimal(e.target.value);
                       }}
                     >
                         <option key="blankAnimal" value=""></option>
@@ -85,11 +65,10 @@ const SearchParams = () => {
                 <label htmlFor="breed">
                     Breed
                     <select
+                      name="breed"
                       key="breed"
                       id="breed"
                       disabled={breeds.length === 0}
-                      value={breed}
-                      onChange={(e) => setBreed(e.target.value)}
                     >
                         <option value=""></option>
                         {breeds.map((breed) => (
@@ -99,16 +78,6 @@ const SearchParams = () => {
                 </label>
                 <button>Submit</button>
             </form>
-            {/* {
-                pets.map((pet) => (
-                    <Pet 
-                        name={pet.name}
-                        animal={pet.animal}
-                        breed={pet.breed} 
-                        key={pet.id}
-                    />
-                ))
-            } */}
             <Results pets={pets} />
         </div>
     )
