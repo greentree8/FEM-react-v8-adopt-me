@@ -1,6 +1,8 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import Carousel from "./Carousel";
 import fetchPet from "./fetchPet";
+
 let counter = 0;
 const Details = () => {
     // or desctructure it do just id:
@@ -23,6 +25,7 @@ const Details = () => {
     
     return (
         <div className="details">
+            <Carousel images={pet.images} />
             <div>
                 <h1>{pet.name}</h1>
                 <h2>{pet.animal} | {pet.breed} | {pet.state} </h2>
